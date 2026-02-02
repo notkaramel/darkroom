@@ -1,0 +1,45 @@
+services:
+  darkroom-database:
+    image: mongo:latest
+    restart: always
+    container_name: darkroom-database
+    volumes:
+      - darkroom-database-data:/data/db
+    networks:
+      - darkroom-network
+
+  darkroom-application:
+    image: notkaramel/darkroom-application:latest
+    restart: always
+    build:
+      context: ./application
+      dockerfile: Dockerfile
+    container_name: darkroom-application
+    ports:
+      - 4173:4173
+    depends_on:
+      - darkroom-database
+    environment:
+      - MONGODB_URI=mongodb://darkroom-database:27017/darkroom
+    networks:
+      - darkroom-network
+
+  darkroom-nginx:
+    restart: always
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    image: notkaramel/darkroom-nginx:latest
+    container_name: darkroom-nginx
+    ports:
+      - 80:80
+      - 443:443
+    networks:
+      - darkroom-network
+
+networks:
+  darkroom-network:
+    driver: bridge
+
+volumes:
+  darkroom-database-data:
